@@ -1,0 +1,22 @@
+{
+  "technical": [
+    { "text": "How would you design a service that remains responsive during a sudden increase in traffic?", "topic": "System design", "type": "technical" },
+    { "text": "Describe how you would investigate a slow database query and improve it.", "topic": "Databases", "type": "technical" },
+    { "text": "What trade-offs would you consider when choosing between a relational database and a document database?", "topic": "Databases", "type": "technical" },
+    { "text": "Explain how you would design an API that is reliable and easy for clients to use.", "topic": "API design", "type": "technical" },
+    { "text": "How do you approach testing a change that affects several components?", "topic": "Testing", "type": "technical" },
+    { "text": "Describe a strategy for diagnosing a production performance regression.", "topic": "Troubleshooting", "type": "technical" },
+    { "text": "How would you make a background job safe to retry after a failure?", "topic": "Distributed systems", "type": "technical" },
+    { "text": "What factors influence your choice of data structures for a high-volume workload?", "topic": "Algorithms", "type": "technical" }
+  ],
+  "hr": [
+    { "text": "Tell me about a time you received difficult feedback and how you responded.", "topic": "Communication", "type": "hr" },
+    { "text": "Describe a disagreement with a teammate and how you worked toward a resolution.", "topic": "Teamwork", "type": "hr" },
+    { "text": "What kind of work environment helps you do your best work?", "topic": "Motivation", "type": "hr" },
+    { "text": "Tell me about a project or accomplishment you are especially proud of.", "topic": "Experience", "type": "hr" },
+    { "text": "How do you prioritize when several important tasks have competing deadlines?", "topic": "Prioritization", "type": "hr" },
+    { "text": "Describe a time you had to learn something unfamiliar to complete a task.", "topic": "Adaptability", "type": "hr" },
+    { "text": "What would you like to learn or achieve in your next role?", "topic": "Career goals", "type": "hr" },
+    { "text": "Tell me about a mistake you made at work and what you changed afterward.", "topic": "Ownership", "type": "hr" }
+  ]
+}

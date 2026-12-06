@@ -1,0 +1,23 @@
+{
+  "name": "talkready-runner-gateway",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.12 <21"
+  },
+  "scripts": {
+    "configure": "node configure-judge0.mjs",
+    "start": "node --env-file-if-exists=.env index.mjs",
+    "test": "node --test gateway.test.mjs"
+  },
+  "dependencies": {
+    "cors": "2.8.6",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.5",
+    "ws": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "supertest": "7.3.2"
+  }
+}

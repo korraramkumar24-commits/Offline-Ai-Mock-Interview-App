@@ -1,0 +1,11 @@
+{
+  "abstraction": ["generalization", "interface hiding"],
+  "algorithm": ["procedure", "method"],
+  "database": ["data store", "data storage"],
+  "garbage collection": ["automatic memory reclamation", "memory reclamation"],
+  "inheritance": ["subclassing", "derived class"],
+  "memory management": ["allocation and reclamation", "memory allocation"],
+  "polymorphism": ["dynamic dispatch", "method overriding"],
+  "testing": ["verification", "test cases"],
+  "trade-off": ["tradeoff", "compromise"]
+}

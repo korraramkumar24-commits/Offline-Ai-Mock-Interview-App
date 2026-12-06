@@ -1,0 +1,61 @@
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: runner-gateway/Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8787
+      RUNNER_BACKEND: judge0
+      JUDGE0_URL: http://judge0:2358
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:8787:8787"
+    depends_on:
+      judge0:
+        condition: service_started
+    restart: unless-stopped
+
+  judge0:
+    image: judge0/judge0:1.13.1
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    depends_on:
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+    privileged: true
+    restart: unless-stopped
+
+  judge0-workers:
+    image: judge0/judge0:1.13.1
+    command: ["./scripts/workers"]
+    volumes:
+      - ./judge0.conf:/judge0.conf:ro
+    depends_on:
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+    privileged: true
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16.2
+    env_file: judge0.conf
+    volumes:
+      - judge0-postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2.4
+    command:
+      - bash
+      - -c
+      - 'docker-entrypoint.sh --appendonly no --requirepass "$$REDIS_PASSWORD"'
+    env_file: judge0.conf
+    restart: unless-stopped
+
+volumes:
+  judge0-postgres:

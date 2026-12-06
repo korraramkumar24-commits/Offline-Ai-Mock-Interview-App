@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; connect-src 'none'; img-src 'none'; style-src 'none';">
+</head>
+<body>
+<script>
+(() => {
+  const outputLimit = 64 * 1024;
+  window.addEventListener('message', (event) => {
+    if (event.source !== parent || !event.data || event.data.type !== 'run') return;
+    const request = event.data;
+    const workerSource = `
+      const limit = ${outputLimit};
+      onmessage = async (event) => {
+        const request = event.data;
+        const startedAt = performance.now();
+        let stdout = '';
+        let stderr = '';
+        const append = (target, value) => {
+          const remaining = limit - target.length;
+          return remaining > 0 ? target + String(value).slice(0, remaining) : target;
+        };
+        const writeOut = (value) => { stdout = append(stdout, value); };
+        const writeErr = (value) => { stderr = append(stderr, value); };
+        const consoleProxy = {
+          log: (...args) => writeOut(args.map(String).join(' ') + '\\n'),
+          info: (...args) => writeOut(args.map(String).join(' ') + '\\n'),
+          warn: (...args) => writeErr(args.map(String).join(' ') + '\\n'),
+          error: (...args) => writeErr(args.map(String).join(' ') + '\\n')
+        };
+        const processProxy = {
+          stdin: { read: () => request.stdin || '' },
+          stdout: { write: writeOut },
+          stderr: { write: writeErr }
+        };
+        try {
+          let output = '';
+          if (request.functionName) {
+            const args = JSON.parse(request.input || 'null');
+            const run = new Function('console', 'process', 'stdin', 'args',
+              request.code + '\\n; if (typeof ' + request.functionName + ' !== "function") throw new Error("Expected function not found"); return ' + request.functionName + '(...(Array.isArray(args) ? args : [args]));'
+            );
+            const value = await run(consoleProxy, processProxy, request.stdin || '', args);
+            output = JSON.stringify(value);
+            if (output === undefined) output = 'null';
+          } else {
+            const run = new (Object.getPrototypeOf(async function () {}).constructor)('console', 'process', 'stdin', request.code);
+            await run(consoleProxy, processProxy, request.stdin || '');
+          }
+          postMessage({
+            runId: request.runId,
+            stdout: request.functionName ? output : stdout,
+            stderr,
+            exitCode: 0,
+            timeMs: Math.round(performance.now() - startedAt),
+            timedOut: false
+          });
+        } catch (error) {
+          postMessage({
+            runId: request.runId,
+            stdout,
+            stderr: append(stderr, error && error.message ? error.message : 'Execution failed'),
+            exitCode: 1,
+            timeMs: Math.round(performance.now() - startedAt),
+            timedOut: false
+          });
+        }
+      };
+    `;
+    const worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+    worker.onmessage = (result) => {
+      worker.terminate();
+      parent.postMessage(result.data, '*');
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      parent.postMessage({
+        runId: request.runId,
+        stdout: '',
+        stderr: 'The isolated worker could not execute this code',
+        exitCode: 1,
+        timeMs: 0,
+        timedOut: false
+      }, '*');
+    };
+    worker.postMessage(request);
+  });
+})();
+</script>
+</body>
+</html>
