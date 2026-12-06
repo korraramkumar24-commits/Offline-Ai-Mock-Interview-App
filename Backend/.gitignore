@@ -1,0 +1,8 @@
+.env
+node_modules/
+logs/
+data/uploads/
+data/audio-cache/
+data/reports/
+data/question-bank.json
+models/

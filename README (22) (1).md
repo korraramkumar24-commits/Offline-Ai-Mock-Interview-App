@@ -357,6 +357,8 @@ Only needed for C, C++ and Java. This is the **only** real HTTP/WebSocket servic
 
 Constraints: CORS allow-list comes from env `ALLOWED_ORIGINS`. Limit the body to 100 KB, apply a rate limit per IP, cap output to 64 KB and enforce a server-side CPU timeout. Language ids are mapped inside the gateway. Errors use `{ error: { code, message } }`. The client calls it only after the user sets `runnerUrl` in Settings.
 
+Run the optional gateway with Docker Compose from `runner-gateway/` after setting `ALLOWED_ORIGINS` to the app's exact origin. See [runner-gateway/README.md](runner-gateway/README.md) for setup and `curl` examples. The gateway is optional; the PWA remains offline-first and does not send code unless a Runner URL is explicitly configured.
+
 ---
 
 ## 9. Master Context Prompts (Paste First in Every AI Session)

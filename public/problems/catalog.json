@@ -1,0 +1,131 @@
+[
+  {
+    "id":"array-two-sum","title":"Two Sum","difficulty":1,"topics":["arrays","hashing"],
+    "statement":"Return the indices of two values whose sum equals the target. Use each index once.",
+    "functionName":"twoSum","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function twoSum(nums, target) {\n  // Return two indices.\n}","python":"def twoSum(nums, target):\n    # Return two indices.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[[2,7,11,15],9]","expected":"[0,1]"},{"input":"[[3,2,4],6]","expected":"[1,2]"}],
+    "hiddenTests":[{"input":"[[3,3],6]","expected":"[0,1]"},{"input":"[[-1,8,2],1]","expected":"[0,2]"}],
+    "hints":["A map can store values already visited.","Return the original positions, not the values."]
+  },
+  {
+    "id":"string-reverse","title":"Reverse a String","difficulty":1,"topics":["strings","arrays"],
+    "statement":"Return the input string with its characters in reverse order.",
+    "functionName":"reverseString","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function reverseString(value) {\n  // Return the reversed string.\n}","python":"def reverseString(value):\n    # Return the reversed string.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[\"talkready\"]","expected":"\"ydaerklat\""},{"input":"[\"a\"]","expected":"\"a\""}],
+    "hiddenTests":[{"input":"[\"\"]","expected":"\"\""},{"input":"[\"level\"]","expected":"\"level\""}],
+    "hints":["Consider converting the string to a sequence.","An empty string should remain empty."]
+  },
+  {
+    "id":"array-max-subarray","title":"Maximum Subarray Sum","difficulty":2,"topics":["arrays","dynamic programming"],
+    "statement":"Return the largest sum of any contiguous, non-empty subarray.",
+    "functionName":"maxSubarray","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function maxSubarray(nums) {\n  // Return the largest contiguous sum.\n}","python":"def maxSubarray(nums):\n    # Return the largest contiguous sum.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[[-2,1,-3,4,-1,2,1,-5,4]]","expected":"6"},{"input":"[[1]]","expected":"1"}],
+    "hiddenTests":[{"input":"[[-4,-2,-7]]","expected":"-2"},{"input":"[[5,4,-1,7,8]]","expected":"23"}],
+    "hints":["A running best ending at the current position is enough.","Do not assume the array contains a positive value."]
+  },
+  {
+    "id":"string-longest-unique","title":"Longest Unique Substring","difficulty":2,"topics":["strings","hashing"],
+    "statement":"Return the length of the longest substring with no repeated characters.",
+    "functionName":"longestUniqueSubstring","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function longestUniqueSubstring(value) {\n  // Return a length.\n}","python":"def longestUniqueSubstring(value):\n    # Return a length.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[\"abcabcbb\"]","expected":"3"},{"input":"[\"bbbbb\"]","expected":"1"}],
+    "hiddenTests":[{"input":"[\"\"]","expected":"0"},{"input":"[\"pwwkew\"]","expected":"3"}],
+    "hints":["Use a sliding window.","Track the most recent position for each character."]
+  },
+  {
+    "id":"hash-first-unique","title":"First Unique Character","difficulty":1,"topics":["strings","hashing"],
+    "statement":"Return the index of the first character that occurs once, or -1 if none exists.",
+    "functionName":"firstUnique","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function firstUnique(value) {\n  // Return an index or -1.\n}","python":"def firstUnique(value):\n    # Return an index or -1.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[\"leetcode\"]","expected":"0"},{"input":"[\"loveleetcode\"]","expected":"2"}],
+    "hiddenTests":[{"input":"[\"aabb\"]","expected":"-1"},{"input":"[\"z\"]","expected":"0"}],
+    "hints":["Count each character first.","Scan from left to right after counting."]
+  },
+  {
+    "id":"hash-group-anagrams","title":"Group Anagrams","difficulty":2,"topics":["strings","hashing"],
+    "statement":"Group words that are anagrams. Return groups in any order; each group may be in any order.",
+    "functionName":"groupAnagrams","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function groupAnagrams(words) {\n  // Return an array of groups.\n}","python":"def groupAnagrams(words):\n    # Return a list of groups.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[[\"eat\",\"tea\",\"tan\",\"ate\",\"nat\",\"bat\"]]","expected":"[[\"eat\",\"tea\",\"ate\"],[\"tan\",\"nat\"],[\"bat\"]]"}],
+    "hiddenTests":[{"input":"[[]]","expected":"[]"},{"input":"[[\"abc\",\"bca\",\"cab\"]]","expected":"[[\"abc\",\"bca\",\"cab\"]]"}],
+    "unorderedResult":true,"hints":["Use a canonical key for each word.","Sorting characters is one possible key."]
+  },
+  {
+    "id":"recursion-factorial","title":"Factorial","difficulty":1,"topics":["recursion","math"],
+    "statement":"Return n factorial for a non-negative integer n. Define 0! as 1.",
+    "functionName":"factorial","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function factorial(n) {\n  // Return n factorial.\n}","python":"def factorial(n):\n    # Return n factorial.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[0]","expected":"1"},{"input":"[5]","expected":"120"}],
+    "hiddenTests":[{"input":"[1]","expected":"1"},{"input":"[8]","expected":"40320"}],
+    "hints":["Identify the base case.","Reduce the problem by one at each recursive call."]
+  },
+  {
+    "id":"recursion-flatten","title":"Flatten Nested Arrays","difficulty":2,"topics":["recursion","arrays"],
+    "statement":"Return a new array containing the values of an arbitrarily nested array in order.",
+    "functionName":"flatten","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function flatten(values) {\n  // Return a flat array.\n}","python":"def flatten(values):\n    # Return a flat list.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[[1,[2,[3]],4]]","expected":"[1,2,3,4]"}],
+    "hiddenTests":[{"input":"[[]]","expected":"[]"},{"input":"[[[\"a\"],[[\"b\"]]]]","expected":"[\"a\",\"b\"]"}],
+    "hints":["Use recursion when an item is itself an array.","Preserve left-to-right order."]
+  },
+  {
+    "id":"array-binary-search","title":"Binary Search","difficulty":2,"topics":["arrays","search"],
+    "statement":"Return the index of target in a sorted array, or -1 when it is absent.",
+    "functionName":"binarySearch","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function binarySearch(nums, target) {\n  // Return an index or -1.\n}","python":"def binarySearch(nums, target):\n    # Return an index or -1.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[[-1,0,3,5,9,12],9]","expected":"4"},{"input":"[[-1,0,3,5,9,12],2]","expected":"-1"}],
+    "hiddenTests":[{"input":"[[],1]","expected":"-1"},{"input":"[[4],4]","expected":"0"}],
+    "hints":["Keep an inclusive low/high range.","Choose the midpoint without scanning the full array."]
+  },
+  {
+    "id":"string-parentheses","title":"Valid Parentheses","difficulty":2,"topics":["strings","stack"],
+    "statement":"Return true when every opening bracket is closed in the correct order.",
+    "functionName":"isValid","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function isValid(value) {\n  // Return a boolean.\n}","python":"def isValid(value):\n    # Return a boolean.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[\"()[]{}\"]","expected":"true"},{"input":"[\"(]\"]","expected":"false"}],
+    "hiddenTests":[{"input":"[\"\"]","expected":"true"},{"input":"[\"([)]\"]","expected":"false"}],
+    "hints":["A stack tracks unmatched opening brackets.","The most recent opening bracket must close first."]
+  },
+  {
+    "id":"array-dedupe-sorted","title":"Remove Duplicates from Sorted Array","difficulty":1,"topics":["arrays","two pointers"],
+    "statement":"Return a new sorted array with duplicate values removed.",
+    "functionName":"dedupeSorted","timeLimitMs":3000,"seedSql":"",
+    "starter":{"javascript":"function dedupeSorted(nums) {\n  // Return a deduplicated array.\n}","python":"def dedupeSorted(nums):\n    # Return a deduplicated list.\n    pass","sql":"-- Not applicable"},
+    "visibleTests":[{"input":"[[1,1,2]]","expected":"[1,2]"},{"input":"[[0,0,1,1,1,2,2,3]]","expected":"[0,1,2,3]"}],
+    "hiddenTests":[{"input":"[[]]","expected":"[]"},{"input":"[[5]]","expected":"[5]"}],
+    "hints":["Adjacent duplicates are next to each other in sorted input.","Build the result only when the value changes."]
+  },
+  {
+    "id":"sql-active-users","title":"Active Users by Signup Date","difficulty":1,"topics":["sql","aggregation"],
+    "statement":"Return id and name for active users ordered by id.",
+    "functionName":"","timeLimitMs":3000,"orderMatters":true,
+    "seedSql":"CREATE TABLE users(id INTEGER, name TEXT, active INTEGER); INSERT INTO users VALUES (1,'Ada',1),(2,'Lin',0),(3,'Sam',1);",
+    "starter":{"javascript":"// SQL problem","python":"# SQL problem","sql":"SELECT id, name FROM users WHERE active = 1 ORDER BY id;"},
+    "visibleTests":[{"input":"","expected":"[{\"id\":1,\"name\":\"Ada\"},{\"id\":3,\"name\":\"Sam\"}]"}],
+    "hiddenTests":[{"input":"","expected":"[{\"id\":1,\"name\":\"Ada\"},{\"id\":3,\"name\":\"Sam\"}]","seedSql":"CREATE TABLE users(id INTEGER, name TEXT, active INTEGER); INSERT INTO users VALUES (4,'Jo',1),(5,'Kai',0);"}],
+    "hints":["Filter on the active flag.","The result order is part of the requirement."]
+  },
+  {
+    "id":"sql-department-average","title":"Department Average Salary","difficulty":2,"topics":["sql","aggregation"],
+    "statement":"Return each department and its average salary, rounded to two decimals.",
+    "functionName":"","timeLimitMs":3000,"orderMatters":false,
+    "seedSql":"CREATE TABLE employees(id INTEGER, department TEXT, salary REAL); INSERT INTO employees VALUES (1,'Engineering',100),(2,'Engineering',200),(3,'Sales',150);",
+    "starter":{"javascript":"// SQL problem","python":"# SQL problem","sql":"SELECT department, ROUND(AVG(salary), 2) AS average_salary FROM employees GROUP BY department;"},
+    "visibleTests":[{"input":"","expected":"[{\"department\":\"Engineering\",\"average_salary\":150},{\"department\":\"Sales\",\"average_salary\":150}]"}],
+    "hiddenTests":[{"input":"","expected":"[{\"department\":\"Support\",\"average_salary\":80}]","seedSql":"CREATE TABLE employees(id INTEGER, department TEXT, salary REAL); INSERT INTO employees VALUES (1,'Support',60),(2,'Support',100);"}],
+    "hints":["Group rows by department.","Use AVG and round the result."]
+  },
+  {
+    "id":"sql-top-products","title":"Top Selling Products","difficulty":2,"topics":["sql","joins","aggregation"],
+    "statement":"Return product name and total quantity sold for products with at least two units, highest quantity first.",
+    "functionName":"","timeLimitMs":3000,"orderMatters":true,
+    "seedSql":"CREATE TABLE products(id INTEGER, name TEXT); CREATE TABLE sales(product_id INTEGER, quantity INTEGER); INSERT INTO products VALUES (1,'Pen'),(2,'Book'),(3,'Bag'); INSERT INTO sales VALUES (1,1),(1,2),(2,1);",
+    "starter":{"javascript":"// SQL problem","python":"# SQL problem","sql":"SELECT p.name, SUM(s.quantity) AS total_quantity FROM products p JOIN sales s ON s.product_id = p.id GROUP BY p.id, p.name HAVING SUM(s.quantity) >= 2 ORDER BY total_quantity DESC;"},
+    "visibleTests":[{"input":"","expected":"[{\"name\":\"Pen\",\"total_quantity\":3}]"}],
+    "hiddenTests":[{"input":"","expected":"[{\"name\":\"Mug\",\"total_quantity\":4}]","seedSql":"CREATE TABLE products(id INTEGER, name TEXT); CREATE TABLE sales(product_id INTEGER, quantity INTEGER); INSERT INTO products VALUES (1,'Mug'),(2,'Cup'); INSERT INTO sales VALUES (1,1),(1,3),(2,1);"}],
+    "hints":["Join sales to products.","Aggregate by product and filter with HAVING."]
+  }
+]
