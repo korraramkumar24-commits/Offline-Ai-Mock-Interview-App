@@ -13,6 +13,7 @@ function App() {
   const [interview, setInterview] = useState<InterviewStartResponse>();
   const [answer, setAnswer] = useState('');
   const [evaluation, setEvaluation] = useState<AnswerEvaluation>();
+  const [showSampleAnswer, setShowSampleAnswer] = useState(false);
   const [error, setError] = useState<string>();
   const [isStarting, setIsStarting] = useState(false);
   const [isScoring, setIsScoring] = useState(false);
@@ -22,6 +23,7 @@ function App() {
     setInterview(undefined);
     setAnswer('');
     setEvaluation(undefined);
+    setShowSampleAnswer(false);
     setError(undefined);
 
     try {
@@ -80,6 +82,24 @@ function App() {
         <section className="question" aria-live="polite" aria-labelledby="question-heading">
           <h2 id="question-heading">{interview.round} question</h2>
           <p>{interview.question}</p>
+          <button
+            type="button"
+            className="sample-answer-toggle"
+            onClick={() => setShowSampleAnswer((visible) => !visible)}
+            aria-expanded={showSampleAnswer}
+            aria-controls="sample-answer"
+          >
+            {showSampleAnswer ? 'Hide sample answer' : 'Show sample answer'}
+          </button>
+          {showSampleAnswer && (
+            <div id="sample-answer" className="sample-answer" aria-live="polite">
+              <h3>Sample answer</h3>
+              <p>{interview.questionData.sampleAnswer}</p>
+              <p className="sample-answer-note">
+                Adapt the bracketed details to match your own experience.
+              </p>
+            </div>
+          )}
           <label htmlFor="answer">Your answer</label>
           <textarea
             id="answer"
@@ -89,10 +109,16 @@ function App() {
             rows={7}
             placeholder="Write your answer here..."
           />
+          {!answer.trim() && (
+            <p id="answer-hint" className="answer-hint">
+              Enter your answer above to enable scoring.
+            </p>
+          )}
           <button
             type="button"
             onClick={() => void handleSubmitAnswer()}
             disabled={isScoring || !answer.trim()}
+            aria-describedby={!answer.trim() ? 'answer-hint' : undefined}
           >
             {isScoring ? 'Scoring answer...' : 'Score answer'}
           </button>

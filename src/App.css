@@ -68,12 +68,44 @@
   color: var(--text-h);
 }
 
+.question .sample-answer-toggle {
+  margin-bottom: 1rem;
+}
+
+.sample-answer {
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background: var(--accent-bg);
+}
+
+.sample-answer h3 {
+  margin: 0 0 0.5rem;
+  color: var(--text-h);
+  font-size: 1rem;
+}
+
+.sample-answer p {
+  margin: 0 0 0.5rem;
+}
+
+.sample-answer .sample-answer-note {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+}
+
 .question textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
   margin-bottom: 1rem;
   resize: vertical;
+}
+
+.answer-hint {
+  margin: -0.5rem 0 1rem;
+  color: var(--text-h);
+  font-size: 0.875rem;
 }
 
 .score-result h2,

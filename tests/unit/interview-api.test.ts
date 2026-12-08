@@ -16,13 +16,17 @@ describe('startInterview', () => {
         round: 'fresher',
         text: 'Tell me about yourself.',
         expectedKeywords: ['education'],
+        sampleAnswer: 'I studied [field] and built relevant skills.',
       },
     }));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(startInterview('fresher')).resolves.toMatchObject({
       question: 'Tell me about yourself.',
-      questionData: { id: 'fresher-01' },
+      questionData: {
+        id: 'fresher-01',
+        sampleAnswer: 'I studied [field] and built relevant skills.',
+      },
     });
     expect(fetchMock).toHaveBeenCalledWith('http://localhost:8787/api/interview/start', {
       method: 'POST',
@@ -31,12 +35,34 @@ describe('startInterview', () => {
     });
   });
 
-  it('explains when the backend cannot be reached', async () => {
+  it('fills in a sample answer when an older backend omits it', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      sessionId: 'session-1',
+      round: 'technical',
+      question: 'What is a database index?',
+      questionData: {
+        id: 'technical-04',
+        round: 'technical',
+        text: 'What is a database index?',
+        expectedKeywords: ['index'],
+      },
+    })));
+
+    await expect(startInterview('technical')).resolves.toMatchObject({
+      questionData: { id: 'technical-04', sampleAnswer: expect.any(String) },
+    });
+  });
+
+  it('falls back to the bundled question bank when the backend is unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => {
       throw new TypeError('Failed to fetch');
     }));
 
-    await expect(startInterview('fresher')).rejects.toThrow('Unable to connect to the interview backend');
+    await expect(startInterview('fresher')).resolves.toMatchObject({
+      round: 'fresher',
+      question: expect.any(String),
+      questionData: { sampleAnswer: expect.any(String) },
+    });
   });
 
   it('reports unsuccessful responses and malformed questions', async () => {
@@ -67,5 +93,18 @@ describe('startInterview', () => {
       headers: { 'Content-Type': 'application/json' },
       body: '{"questionId":"fresher-01","answer":"My education was useful.","sessionId":"session-1"}',
     });
+  });
+
+  it('scores locally when the interview backend is unavailable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }));
+
+    await expect(submitAnswer('technical-11', 'I would validate input and test edge cases.'))
+      .resolves.toMatchObject({
+        questionId: 'technical-11',
+        score: expect.any(Number),
+        feedback: expect.any(String),
+      });
   });
 });

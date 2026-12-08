@@ -141,7 +141,7 @@ export function createGateway({ env = process.env, executor = createUpstreamExec
     handler: (_req, res) => errorResponse(res, 429, 'RATE_LIMITED', 'Too many requests'),
   }));
 
-  app.get('/v1/health', (_req, res) => {
+  const healthCheck = (_req, res) => {
     res.json({
       ok: true,
       backend: 'local',
@@ -149,7 +149,8 @@ export function createGateway({ env = process.env, executor = createUpstreamExec
       languages,
       interview: { offline: true, rounds: interviewRounds, questionCount: questionBank.length },
     });
-  });
+  };
+  app.get(['/api/health', '/v1/health'], healthCheck);
 
   app.get('/api/interview/questions', (req, res) => {
     const round = req.query.round;

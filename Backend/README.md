@@ -1,5 +1,107 @@
 # Offline AI Mock Interview Backend
 
+## Python FastAPI local sidecar
+
+The existing service in this folder is **Node.js/Express** (`server.js`, `/api/v1`).
+The following Python service is an additive FastAPI sidecar on port `8788`; it does
+not replace the Express API or the repository's existing interview gateway. It adds
+offline PDF question answering, SSE chat and a streaming voice WebSocket. The Python
+entry point is `run_python.py` and the ASGI app is `app.main:app`.
+
+### Prepare models and dependencies
+
+Use Python 3.10 or newer. Install dependencies and download models while connected,
+then disconnect before starting the service:
+
+```powershell
+cd Backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts\download_models.py
+```
+
+The Python 3.14 interpreter available during this implementation was used for API
+tests, but native inference wheels/builds are hardware and Python-version dependent.
+If llama.cpp or PyTorch does not provide a compatible wheel for your Python version,
+use Python 3.11 or 3.12. To prepare an offline wheelhouse on the target OS and Python:
+
+```powershell
+python -m pip download --dest wheelhouse -r requirements.txt
+python -m pip install --no-index --find-links wheelhouse -r requirements.txt
+```
+
+`scripts/download_models.py` is the online model-asset downloader for this Python
+service. It stores a GGUF, faster-whisper model, Piper voice/config and embedding model
+under `Backend/models/`. Runtime code sets `HF_HUB_OFFLINE=1` and
+`TRANSFORMERS_OFFLINE=1`, uses local paths, and fails at startup with the missing
+model's path. Model assets are not fetched at runtime. The downloader accepts
+`--llm-repo`, `--llm-file`, `--whisper-repo`, `--embedding-repo`, `--piper-repo`
+and `--piper-voice-prefix` overrides for approved model choices.
+
+On Windows, install OCR tools only if scanned PDFs must be supported. Add both
+executables to `PATH`:
+
+```powershell
+winget install --id UB-Mannheim.TesseractOCR -e
+winget install --id oschwartz10612.Poppler -e
+```
+
+On Ubuntu/Debian use `sudo apt-get install tesseract-ocr poppler-utils`; on macOS use
+`brew install tesseract poppler`. Piper is installed by `piper-tts`; no espeak-ng
+service is called by the API. llama.cpp may need Visual Studio Build Tools with the
+Desktop C++ workload on Windows (or `build-essential` and `cmake` on Linux).
+
+Python-specific options use the `PYTHON_` prefix in the shared `.env` file; see the
+new entries in `.env.example`. The prefix keeps the existing Express `PORT` and other
+settings independent. Defaults bind FastAPI to loopback only. To run:
+
+```powershell
+python run_python.py
+python -m pytest tests
+```
+
+For CPU-only inference, keep `PYTHON_LLM_GPU_LAYERS=0` and
+`PYTHON_STT_DEVICE=cpu`, `PYTHON_STT_COMPUTE_TYPE=int8`. Set `PYTHON_LLM_GPU_LAYERS`
+to a supported offload count only when llama.cpp was built with the relevant GPU
+backend. `PYTHON_CORS_ORIGINS` is a JSON list, e.g.
+`["http://127.0.0.1:5173"]`.
+
+### Python API examples
+
+Upload a PDF (multipart field name `file`); the response is accepted immediately and
+background processing updates its status:
+
+```powershell
+curl.exe -F "file=@question-set.pdf;type=application/pdf" http://127.0.0.1:8788/api/pdf/upload
+curl.exe http://127.0.0.1:8788/api/pdf/<document-id>/status
+curl.exe http://127.0.0.1:8788/api/pdf/<document-id>/questions
+curl.exe -H "Content-Type: application/json" -d "{\"question\":\"Explain the key idea\"}" http://127.0.0.1:8788/api/pdf/<document-id>/ask
+curl.exe -H "Content-Type: application/json" -d "{\"stream\":true}" -N http://127.0.0.1:8788/api/pdf/<document-id>/answer
+```
+
+Chat streams server-sent events. Supply a client-generated `session_id` to keep
+conversation memory between requests; set `document_id` to ground the chat in a PDF:
+
+```powershell
+curl.exe -N -H "Content-Type: application/json" -d "{\"session_id\":\"demo\",\"message\":\"Summarize this document\",\"document_id\":\"<document-id>\"}" http://127.0.0.1:8788/api/chat
+```
+
+Open `http://127.0.0.1:8788/static/voice_test.html` from the local service, allow
+microphone access, and click **Start microphone**. The client sends mono 16 kHz,
+signed 16-bit PCM in 20 ms frames. WebSocket JSON controls are `start`, `config`
+(`document_id` optional), `stop` and `interrupt`. Server JSON events include VAD,
+partial/final transcripts, streamed LLM tokens and TTS start/end; TTS audio arrives as
+binary mono `pcm_s16le` at the sample rate announced in `tts_start`.
+
+The automated voice round-trip uses generated recorded-WAV input and fake local model
+objects. No real model files are present in the checkout, so end-to-end inference
+latency has **not** been benchmarked on this machine. Startup logs report STT,
+first-token, first-audio and total turn times once local models are installed. For
+lower CPU latency, use a 1.5B–3B instruct GGUF quantized to Q4, reduce `PYTHON_LLM_CONTEXT_SIZE`
+and output tokens, and keep Whisper at `small`/`int8`; a compatible GPU build with
+measured layer offload can reduce first-token and transcription time.
+
 This is a local-only Node.js/Express backend. It uses local MongoDB, an Ollama-compatible local LLM endpoint, local speech engines, local compiler executables, and on-disk files. Runtime source contains no external API integrations. Configuration rejects non-loopback hosts for MongoDB, the model endpoint, the bind address, and the allowed origin.
 
 The existing TalkReady interview screen calls the lightweight gateway contract at `/api/interview/start` and `/api/interview/answer`, served from `runner-gateway/`. To start the backend that matches that app contract, run `npm run start:backend` from the repository root. This `Backend/` service exposes the separate versioned `/api/v1` API and is not a drop-in replacement for the gateway.
@@ -173,4 +275,5 @@ Disconnect the machine from all networks only after installing dependencies, mod
 
 - No application route calls an external host. The LLM URL is constrained to loopback; MongoDB and Socket.IO bind locally by default. Models, logs, uploads, generated audio, and reports are local files.
 - The compiler feature executes user-provided native/interpreted code. Temporary folders, time/output bounds, basic source deny-patterns, and runtime memory flags are defense-in-depth only. Linux applies `prlimit` to Python/C++ submissions when it is installed; Node and Java use their runtime heap flags. Windows does not enforce a hard memory cap for Python/C++ with this implementation. Node's `child_process` and regular-expression checks are **not** a hardened OS sandbox and cannot reliably prevent filesystem access, network access, or resource exhaustion by adversarial source. Do not expose this endpoint to untrusted users or a network. For adversarial submissions, run the backend under an unprivileged OS account with an OS-enforced, no-network sandbox and memory/CPU limits.
+- At FastAPI startup, the source guard rejects known network-client imports (including `http.client`, `requests`, `urllib3`, WebSocket clients, and cloud SDKs) and non-loopback HTTP(S) URL literals in the Python runtime package. This is a static safeguard, not a substitute for testing with networking disabled.
 - This repository environment did not permit switching the host's network adapter off. The included automated tests and static offline assertion validate local source behavior; the manual checklist above is the required end-to-end disconnected-network verification.

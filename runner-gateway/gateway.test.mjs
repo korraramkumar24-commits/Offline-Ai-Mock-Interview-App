@@ -7,7 +7,8 @@ import { createGateway, createGatewayServer } from './server.mjs';
 const env = { ALLOWED_ORIGINS: 'http://localhost:5173', RUNNER_BACKEND: 'judge0' };
 
 test('health reports supported gateway languages', async () => {
-  const response = await request(createGateway({ env })).get('/v1/health').expect(200);
+  const app = createGateway({ env });
+  const response = await request(app).get('/v1/health').expect(200);
   assert.deepEqual(response.body, {
     ok: true,
     backend: 'local',
@@ -19,6 +20,7 @@ test('health reports supported gateway languages', async () => {
       questionCount: 50,
     },
   });
+  await request(app).get('/api/health').expect(200, response.body);
 });
 
 test('configured code runner cannot send requests to external URLs', async () => {
@@ -47,6 +49,7 @@ test('question bank returns all 50 questions and filters each round', async () =
   const app = createGateway({ env });
   const allQuestions = await request(app).get('/api/interview/questions').expect(200);
   assert.equal(allQuestions.body.questions.length, 50);
+  assert.ok(allQuestions.body.questions.every((question) => question.sampleAnswer.trim().length > 0));
   const expectedCounts = { fresher: 13, hr: 12, technical: 13, behavioral: 12 };
   for (const [round, count] of Object.entries(expectedCounts)) {
     const response = await request(app)
@@ -73,6 +76,7 @@ test('start and answer endpoints use the local question bank and scorer', async 
   assert.equal(typeof started.body.sessionId, 'string');
   assert.equal(typeof started.body.question, 'string');
   assert.ok(started.body.questionData.expectedKeywords.length > 0);
+  assert.ok(started.body.questionData.sampleAnswer.trim().length > 0);
 
   const answer = [
     'My education gave me useful skills and helped me complete a project.',
