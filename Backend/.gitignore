@@ -6,3 +6,15 @@ data/audio-cache/
 data/reports/
 data/question-bank.json
 models/
+!app/models/
+!app/models/**
+storage/*
+!storage/uploads/
+!storage/index/
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/index/*
+!storage/index/.gitkeep
+__pycache__/
+.pytest_cache/
+.venv/

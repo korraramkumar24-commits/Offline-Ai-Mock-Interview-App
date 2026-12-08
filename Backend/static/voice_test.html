@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Offline voice assistant test</title>
+    <style>
+      body { font: 16px system-ui, sans-serif; max-width: 760px; margin: 3rem auto; padding: 0 1rem; }
+      button { margin-right: .5rem; padding: .6rem 1rem; }
+      #log { white-space: pre-wrap; border: 1px solid #bbb; min-height: 12rem; padding: 1rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Offline voice assistant</h1>
+    <label>WebSocket URL <input id="url" value="ws://127.0.0.1:8788/ws/voice"></label>
+    <button id="start">Start microphone</button>
+    <button id="stop" disabled>Stop</button>
+    <p>Allow microphone access. Serve this page from localhost; browsers restrict microphone access on insecure origins.</p>
+    <div id="log" aria-live="polite"></div>
+    <script>
+      const log = document.querySelector("#log");
+      const startButton = document.querySelector("#start");
+      const stopButton = document.querySelector("#stop");
+      let socket, context, stream, source, worklet, nextAudioTime = 0, stopRequested = false;
+      const write = (value) => { log.textContent += `${value}\n`; log.scrollTop = log.scrollHeight; };
+
+      startButton.onclick = async () => {
+        stopRequested = false;
+        context = new AudioContext();
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } });
+        const code = `
+          class PCMProcessor extends AudioWorkletProcessor {
+            constructor() {
+              super();
+              this.buffer = [];
+              this.frameSamples = 320;
+              this.ratio = sampleRate / 16000;
+              this.phase = 0;
+              this.previous = null;
+            }
+            process(inputs) {
+              const input = inputs[0] && inputs[0][0];
+              if (!input) return true;
+              const samples = this.previous === null
+                ? input
+                : Float32Array.from([this.previous, ...input]);
+              while (this.phase < samples.length - 1) {
+                const left = Math.floor(this.phase);
+                const fraction = this.phase - left;
+                const sample = Math.max(-1, Math.min(1, samples[left] * (1 - fraction) + samples[left + 1] * fraction));
+                this.buffer.push(sample < 0 ? sample * 32768 : sample * 32767);
+                if (this.buffer.length === this.frameSamples) {
+                  const pcm = new Int16Array(this.buffer);
+                  this.port.postMessage(pcm.buffer, [pcm.buffer]);
+                  this.buffer = [];
+                }
+                this.phase += this.ratio;
+              }
+              this.phase -= samples.length - 1;
+              this.previous = samples[samples.length - 1];
+              return true;
+            }
+          }
+          registerProcessor("pcm-processor", PCMProcessor);
+        `;
+        const moduleUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+        await context.audioWorklet.addModule(moduleUrl);
+        source = context.createMediaStreamSource(stream);
+        worklet = new AudioWorkletNode(context, "pcm-processor");
+        socket = new WebSocket(document.querySelector("#url").value);
+        socket.binaryType = "arraybuffer";
+        socket.onopen = () => {
+          socket.send(JSON.stringify({ type: "start" }));
+          source.connect(worklet);
+          worklet.connect(context.destination);
+          write("Connected. Speak now.");
+        };
+        socket.onmessage = (message) => {
+          if (typeof message.data === "string") {
+            const event = JSON.parse(message.data);
+            write(`${event.event}${event.text ? `: ${event.text}` : ""}`);
+            if (event.event === "tts_start") socket.sampleRate = event.sample_rate;
+            if (event.event === "tts_end" && stopRequested) socket.close();
+            return;
+          }
+          const pcm = new Int16Array(message.data);
+          const samples = Float32Array.from(pcm, (sample) => sample / 32768);
+          const buffer = context.createBuffer(1, samples.length, socket.sampleRate || 22050);
+          buffer.copyToChannel(samples, 0);
+          const player = context.createBufferSource();
+          player.buffer = buffer;
+          player.connect(context.destination);
+          nextAudioTime = Math.max(nextAudioTime, context.currentTime);
+          player.start(nextAudioTime);
+          nextAudioTime += buffer.duration;
+        };
+        socket.onerror = () => write("WebSocket error");
+        socket.onclose = () => {
+          context?.close();
+          startButton.disabled = false;
+          stopButton.disabled = true;
+        };
+        startButton.disabled = true;
+        stopButton.disabled = false;
+      };
+
+      stopButton.onclick = () => {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          stopRequested = true;
+          socket.send(JSON.stringify({ type: "stop" }));
+        }
+        worklet?.disconnect();
+        source?.disconnect();
+        stream?.getTracks().forEach((track) => track.stop());
+        stopButton.disabled = true;
+      };
+    </script>
+  </body>
+</html>

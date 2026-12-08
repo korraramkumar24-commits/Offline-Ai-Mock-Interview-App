@@ -17,6 +17,8 @@ runner-gateway/judge0.conf
 .env
 **/.env
 models/
+!Backend/app/models/
+!Backend/app/models/**
 public/models/
 *.trpack
 SHA256SUMS.txt

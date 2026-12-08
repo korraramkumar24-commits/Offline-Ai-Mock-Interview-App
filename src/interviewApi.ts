@@ -1,3 +1,6 @@
+import { questionBank } from '../runner-gateway/question-bank.mjs';
+import { scoreAnswer } from '../runner-gateway/scoring.mjs';
+
 const API_BASE_URL = 'http://localhost:8787';
 
 export type InterviewRound = 'fresher' | 'hr' | 'technical' | 'behavioral';
@@ -7,6 +10,7 @@ export interface InterviewQuestion {
   round: InterviewRound;
   text: string;
   expectedKeywords: string[];
+  sampleAnswer: string;
 }
 
 export interface InterviewStartResponse {
@@ -45,7 +49,9 @@ function isInterviewQuestion(value: unknown): value is InterviewQuestion {
     && typeof question.round === 'string'
     && interviewRounds.includes(question.round as InterviewRound)
     && typeof question.text === 'string'
-    && isStringArray(question.expectedKeywords);
+    && isStringArray(question.expectedKeywords)
+    && typeof question.sampleAnswer === 'string'
+    && question.sampleAnswer.trim().length > 0;
 }
 
 function isInterviewStartResponse(value: unknown): value is InterviewStartResponse {
@@ -56,6 +62,22 @@ function isInterviewStartResponse(value: unknown): value is InterviewStartRespon
     && interviewRounds.includes(result.round as InterviewRound)
     && typeof result.question === 'string'
     && isInterviewQuestion(result.questionData);
+}
+
+function addLocalSampleAnswer(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const result = value as Record<string, unknown>;
+  if (typeof result.questionData !== 'object' || result.questionData === null) return value;
+  const questionData = result.questionData as Record<string, unknown>;
+  if (typeof questionData.id !== 'string') return value;
+  const localQuestion = questionBank.find((question) => question.id === questionData.id);
+  if (!localQuestion || (typeof questionData.sampleAnswer === 'string' && questionData.sampleAnswer.trim())) {
+    return value;
+  }
+  return {
+    ...result,
+    questionData: { ...questionData, sampleAnswer: localQuestion.sampleAnswer },
+  };
 }
 
 function isAnswerEvaluation(value: unknown): value is AnswerEvaluation {
@@ -77,7 +99,7 @@ function isAnswerEvaluation(value: unknown): value is AnswerEvaluation {
     && isStringArray(metrics.confidenceWords);
 }
 
-async function postJson(path: string, body: unknown): Promise<unknown> {
+async function postJson(path: string, body: unknown, offlineFallback: () => unknown): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -86,10 +108,17 @@ async function postJson(path: string, body: unknown): Promise<unknown> {
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error('Unable to connect to the interview backend at http://localhost:8787.');
+    return offlineFallback();
   }
   if (!response.ok) {
-    throw new Error(`The interview backend returned an error (${response.status}).`);
+    let message = '';
+    try {
+      const body = await response.json() as { error?: { message?: unknown } };
+      if (typeof body.error?.message === 'string') message = `: ${body.error.message}`;
+    } catch {
+      // Some unsuccessful responses have no JSON body.
+    }
+    throw new Error(`The interview backend returned an error (${response.status})${message}.`);
   }
   try {
     return await response.json() as unknown;
@@ -99,7 +128,18 @@ async function postJson(path: string, body: unknown): Promise<unknown> {
 }
 
 export async function startInterview(round: InterviewRound): Promise<InterviewStartResponse> {
-  const result = await postJson('/api/interview/start', { round });
+  const result = addLocalSampleAnswer(await postJson('/api/interview/start', { round }, () => {
+    const questions = questionBank.filter((question) => question.round === round);
+    const question = questions[Math.floor(Math.random() * questions.length)];
+    if (!question) throw new Error(`No local interview questions are available for the ${round} round.`);
+    const interview: InterviewStartResponse = {
+      sessionId: crypto.randomUUID(),
+      round,
+      question: question.text,
+      questionData: question,
+    };
+    return interview;
+  }));
   if (!isInterviewStartResponse(result)) {
     throw new Error('The interview backend did not return a valid question.');
   }
@@ -111,9 +151,18 @@ export async function submitAnswer(
   answer: string,
   sessionId?: string,
 ): Promise<AnswerEvaluation> {
-  const result = await postJson('/api/interview/answer', { questionId, answer, sessionId });
-  if (!isAnswerEvaluation(result)) {
+  const response = await postJson('/api/interview/answer', { questionId, answer, sessionId }, () => {
+    const question = questionBank.find((item) => item.id === questionId);
+    if (!question) throw new Error('The local question bank does not contain this question.');
+    const evaluation: AnswerEvaluation = {
+      questionId,
+      ...(sessionId ? { sessionId } : {}),
+      ...scoreAnswer(question, answer),
+    };
+    return evaluation;
+  });
+  if (!isAnswerEvaluation(response)) {
     throw new Error('The interview backend did not return a valid score.');
   }
-  return result;
+  return response;
 }

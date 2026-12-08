@@ -29,7 +29,13 @@ async function start() {
 
   const components = await checkLocalComponents();
   for (const [name, component] of Object.entries(components)) {
-    if (component.status !== 'available') logger.warn(`${name}: ${component.message}`);
+    if ('status' in component) {
+      if (component.status !== 'available') logger.warn(`${name}: ${component.message}`);
+      continue;
+    }
+    for (const [childName, child] of Object.entries(component)) {
+      if (child.status !== 'available') logger.warn(`${name}.${childName}: ${child.message}`);
+    }
   }
 
   server.listen(config.port, config.bindAddress, () => {
